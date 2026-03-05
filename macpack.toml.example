@@ -1,0 +1,133 @@
+# macpack.toml — 放在项目根目录
+# 将此文件复制为 macpack.toml 并按需修改
+# 所有字段均有合理默认值，最简配置只需填写 [app] 部分
+
+# =============================================================================
+# [app] — 应用基本信息
+# =============================================================================
+[app]
+
+# 应用显示名称（出现在 Finder、Dock、关于页面）
+name = "MyApp"
+
+# 版本号，遵循 SemVer，写入 Info.plist 的 CFBundleShortVersionString
+version = "1.0.0"
+
+# 入口文件，相对于项目根目录
+# macpack 会将此文件编译为 .pyc 并作为 python 的启动目标
+entry = "main.py"
+
+# 应用图标（可选）
+# 必须是 .icns 格式；可用 iconutil 或 Image2icon 工具生成
+# 不填时 macpack 会自动生成一个默认图标
+# icon = "assets/icon.icns"
+
+# Bundle ID，反向域名格式（可选，默认 com.macpack.{name.lower()}）
+# bundle_id = "com.example.myapp"
+
+# 应用类型（可选，默认 "script"）
+#   "script" — 运行完直接退出的脚本（数据处理、定时任务等）
+#   "server" — 启动 HTTP 服务的应用（Flask、FastAPI、Django 等）
+#              从 Finder 启动时自动打开 Terminal.app，服务就绪后自动打开浏览器
+# type = "script"
+
+# server 模式自动打开浏览器的端口（仅 type = "server" 时生效，默认 5000）
+# port = 5000
+
+# =============================================================================
+# [build] — 构建选项
+# =============================================================================
+[build]
+
+# 嵌入的 CPython 版本（可选）
+# 检测优先级：显式指定 → .python-version 文件 → 当前激活 venv 版本 → 最新稳定版
+# 仅支持 arm64（Apple Silicon）；版本需在 python-build-standalone 发布列表中存在
+# python_version = "3.13.2"
+
+# 输出目录（相对于项目根目录）
+output_dir = "./dist"
+
+# .pyc 编译优化级别
+#   0 = 保留 docstring 和 assert（调试用）
+#   1 = 去除 docstring
+#   2 = 去除 docstring + assert（推荐，最小体积，最快启动）
+optimize_level = 2
+
+# 将 site-packages 打包为单个 deps.zip（zipimport 格式）
+# 优点：大量小文件合并为单次 IO，显著提升启动速度
+# 注意：含 .so 等二进制数据文件的包会自动回退到目录格式（deps_native/）
+zip_site_packages = true
+
+# 裁剪标准库中项目未使用的模块（节省约 15MB）
+# 依赖 analyzer 的 AST 扫描结果；检测到动态 import 时自动禁用（保守策略）
+strip_stdlib = true
+
+# 删除依赖包内的 test/ tests/ 目录
+strip_tests = true
+
+# 从打包中排除的依赖（仅开发时使用的包）
+# macpack 在收集 site-packages 时会跳过这些包
+exclude_packages = [
+    "pytest",
+    "pytest-timeout",
+    "ruff",
+    "mypy",
+    "black",
+    "sphinx",
+    "ipython",
+]
+
+# =============================================================================
+# [permissions] — macOS 系统权限声明
+# =============================================================================
+# 如果 app 运行时需要访问受保护资源，必须在此声明
+# macOS 会在首次使用时弹窗请求用户授权
+# 未声明但代码中调用了相关 API 会导致运行时崩溃（系统直接终止进程）
+[permissions]
+
+camera = false
+microphone = false
+location = false
+
+# 允许用户通过文件选择对话框选择文件（NSOpenPanel / NSSavePanel）
+files_user_selected = false
+
+# 读取用户下载文件夹（~/Downloads）
+files_downloads_read = false
+
+# =============================================================================
+# [env] — 注入 bundle 的环境变量（非敏感配置）
+# =============================================================================
+# 此处声明的 key/value 会在打包时写入 Contents/Resources/.env.sh
+# 应用启动时由 launcher 自动 source，对 Python 进程透明可见
+#
+# 推荐做法：
+#   - 非敏感配置（服务地址、功能开关）可直接写在这里
+#   - 敏感信息（API key、密码）建议放在项目根目录的 .env 文件中
+#     （.env 已被 .gitignore 排除，macpack 会自动读取并合并）
+#     打包后还可用 `macpack env set KEY VALUE --app MyApp.app` 随时更新
+#
+# 优先级：macpack.toml [env] > .env 文件（同名 key 时 toml 胜出）
+[env]
+# INFLUXDB_URL = "http://localhost:8086"
+# APP_ENV = "production"
+# LOG_LEVEL = "INFO"
+
+# =============================================================================
+# [exclude] — 额外排除规则
+# =============================================================================
+# 补充排除的文件/目录（glob 格式，相对于项目根目录）
+# macpack 内置排除规则：__pycache__/ *.pyc *.pyi .git/ *.dist-info/ 等
+# 此处填写项目特有的额外排除项
+[exclude]
+patterns = [
+    "**/*.md",
+    "**/.git",
+    "**/.env",
+    "**/.env.*",
+    "**/docs",
+    "**/examples",
+    "**/notebooks",
+    "**/.DS_Store",
+    "**/Thumbs.db",
+]
