@@ -42,6 +42,7 @@ class AppConfig:
     bundle_id: str | None = None
     app_type: str = "script"            # "script"（默认）或 "server"（Flask/FastAPI 等）
     port: int = 5000                    # server 模式的监听端口（type="server" 时使用）
+    show_terminal: bool = False         # 双击启动时是否打开 Terminal 显示实时输出
 
 
 @dataclass
@@ -209,6 +210,7 @@ def _parse_config(project_root: Path, raw: dict) -> tuple[AppConfig, BuildConfig
         bundle_id=app_raw.get("bundle_id"),
         app_type=app_type,
         port=int(app_raw.get("port", 5000)),
+        show_terminal=bool(app_raw.get("show_terminal", False)),
     )
 
     # [build]

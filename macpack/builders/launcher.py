@@ -42,6 +42,7 @@ def build_launcher(
     has_env_file: bool = False,
     app_type: str = "script",
     port: int = 5000,
+    show_terminal: bool = False,
 ) -> str:
     """
     生成启动脚本内容（bash）。
@@ -78,11 +79,11 @@ fi
 
 """
 
-    if app_type == "server":
-        # server 模式：从 Finder 启动时自动打开 Terminal.app；启动后自动打开浏览器
-        launch_block = f"""\
-# ── Finder 启动：在 Terminal.app 中重新打开 ─────────────────────────────────
-# 如果没有连接到终端（从 Finder 双击启动），则用 osascript 打开 Terminal 窗口
+    # ── 从 Finder 双击时是否打开 Terminal 窗口 ──────────────────────────────
+    # server 模式始终打开 Terminal；script+show_terminal=true 也打开；
+    # script+show_terminal=false 静默运行（捕获日志，崩溃弹窗）
+    _open_terminal_block = f"""\
+# ── Finder 启动：在 Terminal.app 中重新打开（show_terminal = true）─────────
 if [ ! -t 0 ] && [ -z "${{MACPACK_IN_TERMINAL:-}}" ]; then
     ESCAPED=$(printf '%q' "$0")
     osascript -e "tell application \\"Terminal\\"
@@ -92,13 +93,24 @@ if [ ! -t 0 ] && [ -z "${{MACPACK_IN_TERMINAL:-}}" ]; then
     exit 0
 fi
 
+"""
+
+    if app_type == "server":
+        # server 模式：打开 Terminal，启动后自动打开浏览器
+        launch_block = _open_terminal_block + f"""\
 # ── 启动服务器并自动打开浏览器 ──────────────────────────────────────────────
 echo "[{app_name}] 启动中，请稍候…"
 (sleep 2 && open "http://localhost:{port}") &
 exec "$PYTHON" "$APP_DIR/{entry_name}.pyc" "$@"
 """
+    elif show_terminal:
+        # script + show_terminal=true：打开 Terminal，用户能实时看到所有输出
+        launch_block = _open_terminal_block + f"""\
+# ── 在 Terminal 中运行，输出实时可见 ────────────────────────────────────────
+exec "$PYTHON" "$APP_DIR/{entry_name}.pyc" "$@"
+"""
     else:
-        # script 模式：终端直接 exec；Finder 启动时捕获错误并弹窗提示
+        # script + show_terminal=false（默认）：静默运行，崩溃时弹窗显示错误
         launch_block = f"""\
 # ── 启动应用 ────────────────────────────────────────────────────────────────
 if [ -t 1 ]; then
@@ -159,9 +171,10 @@ def write_launcher(
     has_env_file: bool = False,
     app_type: str = "script",
     port: int = 5000,
+    show_terminal: bool = False,
 ) -> None:
     """将启动脚本写入 output_path，并设置可执行权限。"""
-    content = build_launcher(app_name, entry_name, has_deps_zip, has_env_file, app_type, port)
+    content = build_launcher(app_name, entry_name, has_deps_zip, has_env_file, app_type, port, show_terminal)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(content, encoding="utf-8")
 

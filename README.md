@@ -207,6 +207,7 @@ port    = 5000             # 可选：server 模式自动打开浏览器的端�
 | `bundle_id` | 否 | `com.macpack.{name}` | 反向域名格式，例如 `com.yourname.appname`。 |
 | `type` | 否 | `"script"` | `"script"` = 执行完即退出；`"server"` = 启动 HTTP 服务（自动打开 Terminal + 浏览器）。 |
 | `port` | 否 | `5000` | 仅 `type = "server"` 时生效。 |
+| `show_terminal` | 否 | `false` | 双击启动时是否打开 Terminal 窗口实时显示输出。`true` 适合长时间运行或有进度输出的脚本；`false` 适合快速静默脚本。 |
 
 **图标准备方法（如果你没有图标）：**
 
@@ -625,8 +626,12 @@ version   = "1.0.0"             # 可选：版本号（默认 "1.0.0"）
 entry     = "main.py"           # 可选：入口文件，相对项目根目录（默认 "main.py"）
 icon      = "assets/icon.png"   # 可选：.icns 或正方形 .png，不填则自动生成默认图标
 bundle_id = "com.example.myapp" # 可选：Bundle ID（默认 com.macpack.{name}）
-type      = "script"            # 可选："script"（默认）或 "server"（Flask/FastAPI 等）
-port      = 5000                # 可选：server 模式自动打开浏览器的端口（默认 5000）
+type           = "script"       # 可选："script"（默认）或 "server"（Flask/FastAPI 等）
+port           = 5000           # 可选：server 模式自动打开浏览器的端口（默认 5000）
+show_terminal  = false          # 可选：双击启动时是否打开 Terminal 显示实时输出（默认 false）
+                                #   false — 静默运行，崩溃时弹窗显示错误（适合快速脚本）
+                                #   true  — 打开 Terminal 窗口，实时显示所有 print 输出
+                                #           适合长时间运行、有进度输出的脚本
 
 [build]
 python_version    = "3.12.8"   # 必填：打包用的 Python 版本（三段式，如 "3.12.8"）

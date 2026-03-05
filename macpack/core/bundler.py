@@ -198,6 +198,7 @@ def bundle(
         has_env_file=has_env_file,
         app_type=analysis.app.app_type,
         port=analysis.app.port,
+        show_terminal=analysis.app.show_terminal,
     )
 
     # ------------------------------------------------------------------
